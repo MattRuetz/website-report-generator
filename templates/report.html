@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Report - {{ website_url }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+        }
+
+        header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            opacity: 0.9;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .stat-card .label {
+            color: #6c757d;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card.error .number {
+            color: #dc3545;
+        }
+
+        .stat-card.warning .number {
+            color: #fd7e14;
+        }
+
+        .stat-card.success .number {
+            color: #28a745;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section h2 {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            color: #333;
+        }
+
+        .issue-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .issue-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .issue-table td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .issue-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .issue-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .url-link {
+            color: #667eea;
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .url-link:hover {
+            text-decoration: underline;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .status-4xx {
+            background: #dc3545;
+            color: white;
+        }
+
+        .no-issues {
+            padding: 30px;
+            text-align: center;
+            color: #28a745;
+            font-size: 1.1em;
+            background: #d4edda;
+            border-radius: 4px;
+            border: 1px solid #c3e6cb;
+        }
+
+        footer {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+            text-align: center;
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .duplicate-group {
+            background: #fff3cd;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .duplicate-group .description {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #856404;
+        }
+
+        .duplicate-group ul {
+            margin-left: 20px;
+        }
+
+        .duplicate-group li {
+            margin: 5px 0;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Website Report</h1>
+            <p><strong>URL:</strong> {{ website_url }}</p>
+            <p><strong>Generated:</strong> {{ timestamp }}</p>
+            <p><strong>Scan Mode:</strong> {{ scan_mode }}</p>
+        </header>
+
+        <div class="summary">
+            <div class="stat-card">
+                <div class="label">Pages Scanned</div>
+                <div class="number success">{{ stats.checked_urls }}</div>
+            </div>
+            <div class="stat-card {% if stats.broken_links > 0 %}error{% else %}success{% endif %}">
+                <div class="label">Broken Links</div>
+                <div class="number">{{ stats.broken_links }}</div>
+            </div>
+            <div class="stat-card {% if stats.errors_4xx > 0 %}error{% else %}success{% endif %}">
+                <div class="label">4XX Errors</div>
+                <div class="number">{{ stats.errors_4xx }}</div>
+            </div>
+            <div class="stat-card {% if stats.missing_alt > 0 %}warning{% else %}success{% endif %}">
+                <div class="label">Missing ALT Text</div>
+                <div class="number">{{ stats.missing_alt }}</div>
+            </div>
+            <div class="stat-card {% if stats.missing_meta > 0 %}warning{% else %}success{% endif %}">
+                <div class="label">Missing Meta Desc</div>
+                <div class="number">{{ stats.missing_meta }}</div>
+            </div>
+            <div class="stat-card {% if stats.duplicate_meta > 0 %}warning{% else %}success{% endif %}">
+                <div class="label">Duplicate Meta Desc</div>
+                <div class="number">{{ stats.duplicate_meta }}</div>
+            </div>
+            <div class="stat-card {% if stats.long_titles > 0 %}warning{% else %}success{% endif %}">
+                <div class="label">Too Long Titles</div>
+                <div class="number">{{ stats.long_titles }}</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- 4XX Errors -->
+            <div class="section">
+                <h2>4XX Status Codes ({{ stats.errors_4xx }})</h2>
+                {% if issues['4xx_errors'] %}
+                <table class="issue-table">
+                    <thead>
+                        <tr>
+                            <th>URL</th>
+                            <th>Status Code</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in issues['4xx_errors'] %}
+                        <tr>
+                            <td><a href="{{ item.url }}" class="url-link" target="_blank">{{ item.url }}</a></td>
+                            <td><span class="status-badge status-4xx">{{ item.status_code }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="no-issues">✓ No 4XX errors found!</div>
+                {% endif %}
+            </div>
+
+            <!-- Broken Links -->
+            <div class="section">
+                <h2>Broken Links ({{ stats.broken_links }})</h2>
+                {% if issues['broken_links'] %}
+                <table class="issue-table">
+                    <thead>
+                        <tr>
+                            <th>Page URL</th>
+                            <th>Broken Link</th>
+                            <th>Status/Error</th>
+                            <th>Link Text</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in issues['broken_links'] %}
+                        <tr>
+                            <td><a href="{{ item.page_url }}" class="url-link" target="_blank">{{ item.page_url }}</a></td>
+                            <td><a href="{{ item.broken_link }}" class="url-link" target="_blank">{{ item.broken_link }}</a></td>
+                            <td>
+                                {% if item.status_code %}
+                                <span class="status-badge status-4xx">{{ item.status_code }}</span>
+                                {% else %}
+                                {{ item.error }}
+                                {% endif %}
+                            </td>
+                            <td>{{ item.link_text }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="no-issues">✓ No broken links found!</div>
+                {% endif %}
+            </div>
+
+            <!-- Missing ALT Text -->
+            <div class="section">
+                <h2>Images Missing ALT Text ({{ stats.missing_alt }})</h2>
+                {% if issues['missing_alt_text'] %}
+                <table class="issue-table">
+                    <thead>
+                        <tr>
+                            <th>Page URL</th>
+                            <th>Image Source</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in issues['missing_alt_text'] %}
+                        <tr>
+                            <td><a href="{{ item.url }}" class="url-link" target="_blank">{{ item.url }}</a></td>
+                            <td><a href="{{ item.image_src }}" class="url-link" target="_blank">{{ item.image_src }}</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="no-issues">✓ All images have ALT text!</div>
+                {% endif %}
+            </div>
+
+            <!-- Missing Meta Description -->
+            <div class="section">
+                <h2>Missing Meta Description ({{ stats.missing_meta }})</h2>
+                {% if issues['missing_meta_description'] %}
+                <table class="issue-table">
+                    <thead>
+                        <tr>
+                            <th>URL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in issues['missing_meta_description'] %}
+                        <tr>
+                            <td><a href="{{ item.url }}" class="url-link" target="_blank">{{ item.url }}</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="no-issues">✓ All pages have meta descriptions!</div>
+                {% endif %}
+            </div>
+
+            <!-- Duplicate Meta Descriptions -->
+            <div class="section">
+                <h2>Duplicate Meta Descriptions ({{ stats.duplicate_meta }})</h2>
+                {% if issues['duplicate_meta_descriptions'] %}
+                {% for group in issues['duplicate_meta_descriptions'] %}
+                <div class="duplicate-group">
+                    <div class="description">
+                        "{{ group.description }}" (used on {{ group.count }} pages)
+                    </div>
+                    <ul>
+                        {% for url in group.urls %}
+                        <li><a href="{{ url }}" class="url-link" target="_blank">{{ url }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="no-issues">✓ All meta descriptions are unique!</div>
+                {% endif %}
+            </div>
+
+            <!-- Too Long Titles -->
+            <div class="section">
+                <h2>Titles Too Long (>{{ title_limit }} characters) ({{ stats.long_titles }})</h2>
+                {% if issues['too_long_title'] %}
+                <table class="issue-table">
+                    <thead>
+                        <tr>
+                            <th>URL</th>
+                            <th>Title</th>
+                            <th>Length</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in issues['too_long_title'] %}
+                        <tr>
+                            <td><a href="{{ item.url }}" class="url-link" target="_blank">{{ item.url }}</a></td>
+                            <td>{{ item.title }}</td>
+                            <td>{{ item.length }} / {{ item.limit }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="no-issues">✓ All page titles are within the recommended length!</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <footer>
+            <p>Generated by Website Report Generator</p>
+        </footer>
+    </div>
+</body>
+</html>
